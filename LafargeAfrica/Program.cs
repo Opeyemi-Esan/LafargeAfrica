@@ -10,10 +10,27 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var logDirectory = Path.Combine(AppContext.BaseDirectory, "Logs");
+
+// Ensure directory exists
+if (!Directory.Exists(logDirectory))
+{
+    Directory.CreateDirectory(logDirectory);
+}
+
 Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Debug()
     .WriteTo.Console()
-    .WriteTo.File("logs/log.txt", rollingInterval: RollingInterval.Day)
+    .WriteTo.File(
+        Path.Combine(logDirectory, "log.txt"),  
+        rollingInterval: RollingInterval.Day,
+        retainedFileCountLimit: 10,             // optional: keep last 10 logs
+        shared: true                            // prevents file locking issues
+    )
     .CreateLogger();
+
+builder.Host.UseSerilog();
+Log.Information("Application starting up...");
 
 // Add services to the container.
 builder.Services.AddControllers();
@@ -22,6 +39,17 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IJwtService, JwtService>();
 builder.Services.AddScoped<ICloudinaryService, CloudinaryService>();
 builder.Services.AddHttpContextAccessor();
+
+//CORS Policy
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
 
 builder.Services.AddSwaggerGen(c =>
 {
@@ -88,14 +116,15 @@ builder.Services.AddAuthorization();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
+//if (app.Environment.IsDevelopment())
+//{
     app.UseSwagger();
     app.UseSwaggerUI();
-}
+//}
 
 app.UseHttpsRedirection();
 
+app.UseCors("AllowAll");
 app.UseAuthentication();
 app.UseAuthorization();
 

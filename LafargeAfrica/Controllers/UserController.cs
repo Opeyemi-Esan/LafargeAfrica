@@ -49,11 +49,11 @@ namespace LafargeAfrica.Controllers
             return StatusCode((int)response.StatusCode, response);
         }
 
-        [HttpPut("update_user")]
+        [HttpPut("update_user/{id}")]
         [Authorize(Roles = "Admin, User")]
-        public async Task<IActionResult> UpdateUser([FromForm] UpdateDto updateDto)
+        public async Task<IActionResult> UpdateUser(int id, [FromForm] UpdateDto updateDto)
         {
-            var response = await _userService.UpdateUser(updateDto);
+            var response = await _userService.UpdateUser(id, updateDto);
             return StatusCode((int)response.StatusCode, response);
         }
 
@@ -72,5 +72,14 @@ namespace LafargeAfrica.Controllers
             var response = await _userService.DeleteUser(email);
             return StatusCode((int)response.StatusCode, response);
         }
+
+        [HttpGet("get_user/{id}")]
+        [Authorize(Roles = "Admin, User")]
+        public async Task<IActionResult> GetUserById(int id)
+        {
+            var response = await _userService.GetUserById(id);
+            return StatusCode((int)response.StatusCode, response);
+        }
+
     }
 }

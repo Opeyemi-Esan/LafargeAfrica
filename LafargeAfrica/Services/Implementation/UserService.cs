@@ -230,12 +230,12 @@ namespace LafargeAfrica.Services.Implementation
         }
 
 
-        public async Task<Response<string>> UpdateUser(UpdateDto updateDto)
+        public async Task<Response<string>> UpdateUser(int id, UpdateDto updateDto)
         {
             try
             {
                 // Find user by email
-                var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == updateDto.Email && !u.IsDeleted);
+                var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id && !u.IsDeleted);
 
                 if (user == null)
                 {
@@ -264,7 +264,7 @@ namespace LafargeAfrica.Services.Implementation
                 {
                     StatusCode = HttpStatusCode.BadRequest,
                     Message = "User updated successfully",
-                    Success = false,
+                    Success = true,
                     Data = null
                 };
             }
@@ -280,18 +280,17 @@ namespace LafargeAfrica.Services.Implementation
                 };
             }
         }
-        public async Task<Response<List<RetrievingUserDto>>> GetAllUsers(int pageNumber = 1, int pageSize = 10)
+        public async Task<Response<List<RetrievingUserDto>>> GetAllUsers()
         {
             try
             {
-                // Get currently logged in user's email from JWT claims
-                var CurrrentlyloggedInUserEmail = _httpContextAccessor.HttpContext.User
-                .FindFirst(System.Security.Claims.ClaimTypes.Email).Value;
+                var currentlyLoggedInUserEmail = _httpContextAccessor.HttpContext.User
+                    .FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
 
-                var CurrentlyloggedInUser = await _context.Users
-                    .FirstOrDefaultAsync(u => u.Email == CurrrentlyloggedInUserEmail);
+                var currentlyLoggedInUser = await _context.Users
+                    .FirstOrDefaultAsync(u => u.Email == currentlyLoggedInUserEmail);
 
-                if (CurrentlyloggedInUser.Role == UserRole.User)
+                if (currentlyLoggedInUser?.Role == UserRole.User)
                 {
                     return new Response<List<RetrievingUserDto>>
                     {
@@ -302,20 +301,11 @@ namespace LafargeAfrica.Services.Implementation
                     };
                 }
 
-                // Apply pagination
-
-                var query = _context.Users
-                    .Where(x => !x.IsDeleted)
-                    .OrderBy(u => u.Id);
-
-                var totalUsers = await query.CountAsync();
-
                 var users = await _context.Users
-                    .Skip((pageNumber -1) * pageSize)
-                    .Take(pageSize)
+                    .Where(u => !u.IsDeleted)
+                    .OrderBy(u => u.Id)
                     .ToListAsync();
 
-                // Check if any users found
                 if (!users.Any())
                 {
                     return new Response<List<RetrievingUserDto>>
@@ -323,13 +313,10 @@ namespace LafargeAfrica.Services.Implementation
                         Data = null,
                         Success = false,
                         Message = "No data found",
-                        StatusCode = HttpStatusCode.NotFound,
+                        StatusCode = HttpStatusCode.NotFound
                     };
                 }
 
-                
-
-                // Mapping User entities to UserDto
                 var userDtos = users.Select(u => new RetrievingUserDto
                 {
                     FirstName = u.FirstName,
@@ -348,21 +335,22 @@ namespace LafargeAfrica.Services.Implementation
                     Data = userDtos,
                     Success = true,
                     StatusCode = HttpStatusCode.OK,
-                    Message = $"Page {pageNumber} of {Math.Ceiling((double)totalUsers / pageSize)}"
+                    Message = $"Retrieved {users.Count} users successfully"
                 };
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error occured while updating user");
+                _logger.LogError(ex, "Error occurred while fetching all users");
                 return new Response<List<RetrievingUserDto>>
                 {
                     StatusCode = HttpStatusCode.InternalServerError,
-                    Message = "An error occured while fetching data",
+                    Message = "An error occurred while fetching users",
                     Data = null,
                     Success = false
                 };
             }
         }
+
 
         public async Task<Response<string>> DeleteUser(string email)
         {
@@ -449,5 +437,57 @@ namespace LafargeAfrica.Services.Implementation
                 };
             }
         }
+
+        public async Task<Response<RetrievingUserDto>> GetUserById(int id)
+        {
+            try
+            {
+                var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == id && !u.IsDeleted);
+                if (user == null)
+                {
+                    return new Response<RetrievingUserDto>
+                    {
+                        StatusCode = HttpStatusCode.NotFound,
+                        Message = "User not found",
+                        Data = null,
+                        Success = false
+                    };
+                }
+
+                var userDto = new RetrievingUserDto
+                {
+                    FirstName = user.FirstName,
+                    LastName = user.LastName,
+                    Email = user.Email,
+                    PhoneNumber = user.PhoneNumber,
+                    DateOfBirth = user.DateOfBirth,
+                    Gender = user.Gender,
+                    ProfilePicture = user.ProfilePicture,
+                    Nationality = user.Nationality,
+                    Role = user.Role
+                };
+
+                return new Response<RetrievingUserDto>
+                {
+                    StatusCode = HttpStatusCode.OK,
+                    Message = "User retrieved successfully",
+                    Data = userDto,
+                    Success = true
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error occurred while fetching user by email");
+                return new Response<RetrievingUserDto>
+                {
+                    StatusCode = HttpStatusCode.InternalServerError,
+                    Message = "An error occurred while fetching user by email",
+                    Data = null,
+                    Success = false
+                };
+            }
+        }
+
+        
     }
 }

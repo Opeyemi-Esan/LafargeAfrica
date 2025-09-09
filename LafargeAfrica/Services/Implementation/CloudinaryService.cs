@@ -35,12 +35,12 @@ namespace LafargeAfrica.Services.Implementation
             }
 
             // Validate file Extension
-            var permittedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
-            var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-            if(!permittedExtensions.Contains(extension))
-            {
-                return ("Invalid file type. Only JPG, JPEG, PNG, and GIF are allowed.");
-            }
+            //var permittedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
+            //var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+            //if(!permittedExtensions.Contains(extension))
+            //{
+            //    return ("Invalid file type. Only JPG, JPEG, PNG, and GIF are allowed.");
+            //}
 
             var uploadParams = new ImageUploadParams
             {

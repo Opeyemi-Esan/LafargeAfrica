@@ -8,6 +8,7 @@ namespace LafargeAfrica.Data
         public LafargeDbContext(DbContextOptions<LafargeDbContext> options) : base(options)
         {
         }
+
         // Define your DbSets here
         public DbSet<User> Users { get; set; }
     }
